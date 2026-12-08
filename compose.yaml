@@ -1,0 +1,82 @@
+name: ventureradar
+
+services:
+  web:
+    build: .
+    cpus: 0.35
+    mem_limit: 480m
+    environment:
+      VENTURERADAR_LIVE_URL: http://api:8000
+      VENTURERADAR_DEFAULT_MODE: ${VENTURERADAR_DEFAULT_MODE:-live}
+    ports:
+      - "127.0.0.1:${VENTURERADAR_PORT:-3210}:3000"
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+      start_period: 12s
+  db:
+    image: postgres:17-alpine
+    cpus: 0.45
+    mem_limit: 480m
+    environment:
+      POSTGRES_DB: ventureradar
+      POSTGRES_USER: radar
+      POSTGRES_PASSWORD: ${VENTURERADAR_DB_PASSWORD:-radar-compose-local}
+    volumes:
+      - radar_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U radar -d ventureradar"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  api:
+    build: ./backend
+    cpus: 0.25
+    mem_limit: 320m
+    environment: &engine
+      PGHOST: db
+      PGDATABASE: ventureradar
+      PGUSER: radar
+      PGPASSWORD: ${VENTURERADAR_DB_PASSWORD:-radar-compose-local}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SEARXNG_URL: ${VENTURERADAR_SEARXNG_URL:-}
+      RADAR_SEC_CONTACT: ${VENTURERADAR_SEC_CONTACT:-}
+    volumes: &engine_volumes
+      - radar_secrets:/run/radar-secrets
+      - ./delivery:/opt/radar-delivery:ro
+      - ./src/app/fonts:/opt/radar-fonts:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/v1/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+  worker:
+    build: ./backend
+    cpus: ${VENTURERADAR_WORKER_CPUS:-0.6}
+    mem_limit: ${VENTURERADAR_WORKER_MEMORY:-640m}
+    command: ["python", "-m", "radar.worker"]
+    environment: *engine
+    volumes: *engine_volumes
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+volumes:
+  radar_pg:
+  radar_secrets:
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${VENTURERADAR_DOCKER_SUBNET:-10.127.84.0/24}

@@ -1,0 +1,16 @@
+services:
+  searxng:
+    image: ${VENTURERADAR_SEARXNG_IMAGE:-searxng/searxng:latest}
+    cpus: 0.3
+    mem_limit: 320m
+    environment:
+      SEARXNG_SECRET: ${VENTURERADAR_SEARXNG_SECRET:?Set a local SearXNG secret}
+    volumes:
+      - ./deploy/searxng.yaml:/etc/searxng/settings.yml:ro
+    restart: unless-stopped
+  api:
+    environment:
+      SEARXNG_URL: http://searxng:8080
+  worker:
+    environment:
+      SEARXNG_URL: http://searxng:8080

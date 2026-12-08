@@ -1,0 +1,37 @@
+services:
+  web:
+    environment:
+      VENTURERADAR_PUBLIC_GUEST: "1"
+      VENTURERADAR_DEFAULT_MODE: live
+    ports: !override
+      - "127.0.0.1:3212:3000"
+    networks: [default, edge]
+  api:
+    environment:
+      VENTURERADAR_PUBLIC_GUEST: "1"
+      OPENAI_API_KEY: ""
+      SEARXNG_URL: ""
+      RADAR_SEC_CONTACT: ""
+    networks: [default, egress]
+  worker:
+    environment:
+      VENTURERADAR_PUBLIC_GUEST: "1"
+      OPENAI_API_KEY: ""
+      SEARXNG_URL: ""
+      RADAR_SEC_CONTACT: ""
+    networks: [default, egress]
+
+networks:
+  default:
+    internal: true
+    ipam:
+      config: !override
+        - subnet: 10.127.93.0/24
+  edge:
+    ipam:
+      config:
+        - subnet: 10.127.94.0/24
+  egress:
+    ipam:
+      config:
+        - subnet: 10.127.96.0/24

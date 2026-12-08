@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.env*
+!.env.example
+*.log
+local-models/
+.radar-runtime/
+.radar-runtime/
+/delivery/live.json
+/PUBLIC_URL.txt

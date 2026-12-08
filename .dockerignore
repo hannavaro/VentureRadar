@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.env*
+.agents
+docs
+tests
+test-results
+playwright-report
+*.tsbuildinfo
+*.log
+backend
+local-models
+.radar-runtime
+delivery
+PUBLIC_URL.txt
